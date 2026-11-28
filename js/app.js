@@ -22,6 +22,7 @@
 
   let isWaiting = false;
   let pendingTimer = null;
+  let chatHistory = [];
 
   // ===== THEME MANAGEMENT =====
   function getPreferredTheme() {
@@ -603,6 +604,23 @@
     }, 26);
   }
 
+  async function fetchGeminiOrFallback(text) {
+    try {
+      const resp = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, history: chatHistory })
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && data.answer) return data;
+      }
+    } catch {
+      // Offline / local file:// fallback
+    }
+    return session.respond(text);
+  }
+
   function ask(rawText) {
     const text = String(rawText || "").trim();
     if (!text || isWaiting) return;
@@ -614,10 +632,18 @@
     updateComposerState();
 
     const typingRow = showTypingIndicator();
-    pendingTimer = setTimeout(() => {
+    const minDelay = new Promise(resolve => {
+      pendingTimer = setTimeout(resolve, 1800);
+    });
+
+    Promise.all([fetchGeminiOrFallback(text), minDelay]).then(([res]) => {
       if (typingRow._cycleId) clearInterval(typingRow._cycleId);
       typingRow.remove();
-      const res = session.respond(text);
+
+      chatHistory.push({ role: "user", text });
+      chatHistory.push({ role: "model", text: res.answer });
+      if (chatHistory.length > 12) chatHistory = chatHistory.slice(-12);
+
       const msgRow = appendMessage("bot", res.answer, res);
       const bubble = msgRow.querySelector(".bubble");
       streamBubbleContent(bubble, () => {
@@ -627,7 +653,7 @@
         updateComposerState();
         if (!isMobile()) input.focus();
       });
-    }, 2100);
+    });
   }
 
   form.addEventListener("submit", e => {
@@ -641,6 +667,7 @@
       pendingTimer = null;
     }
     isWaiting = false;
+    chatHistory = [];
     session.reset();
     log.textContent = "";
     const welcome = window.CodeStarterEngine.SMALL.hi.a;
