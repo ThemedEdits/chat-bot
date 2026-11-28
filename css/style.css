@@ -179,12 +179,38 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
+/* ===== CREDENTIALS TOPBAR ===== */
+.credits-bar {
+  width: 100%;
+  padding: 6px 14px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.credits-bar a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.credits-bar a:hover {
+  text-decoration: underline;
+}
+
+:root[data-theme="dark"] .credits-bar a {
+  color: #a7dec4;
+}
+
 /* ===== APP SHELL LAYOUT ===== */
 #app-shell {
   display: flex;
-  height: 100dvh;
+  height: calc(100dvh - 32px);
   width: 100%;
-  padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--bg);
 }
@@ -631,7 +657,7 @@ body.sidebar-collapsed .sidebar {
   filter: blur(1px);
   background-color: #f5daaa;
   box-shadow: 0px 0px 10px #f5deb4, 0px 0px 20px #f5deb4, 0px 0px 30px #f5deb4, inset 0px 0px 2px #efd3a3;
-  transform-origin: 53px 10px;
+  transform-origin: 35px 10px;
   animation: uiverse-moon .7s forwards ease;
 }
 
