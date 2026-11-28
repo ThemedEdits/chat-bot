@@ -158,6 +158,10 @@ html, body {
 }
 
 body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
   background: var(--bg);
   color: var(--text);
   font: 400 15px/1.6 var(--font-sans);
@@ -209,7 +213,8 @@ textarea:focus-visible {
 /* ===== APP SHELL LAYOUT ===== */
 #app-shell {
   display: flex;
-  height: calc(100dvh - 32px);
+  flex: 1;
+  min-height: 0;
   width: 100%;
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--bg);
