@@ -33,6 +33,10 @@
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
     themeBtn.setAttribute("aria-checked", theme === "dark" ? "true" : "false");
+    const thumbIcon = themeBtn.querySelector(".theme-thumb i");
+    if (thumbIcon) {
+      thumbIcon.className = theme === "dark" ? "fa-solid fa-moon" : "fa-solid fa-sun";
+    }
     themeBtn.title = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
   }
 
