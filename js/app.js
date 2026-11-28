@@ -19,9 +19,6 @@
   const backdrop = document.getElementById("backdrop");
   const topicSearch = document.getElementById("topic-search");
   const topicNav = document.getElementById("topic-nav");
-  const infoBtn = document.getElementById("info-btn");
-  const aiModal = document.getElementById("ai-modal");
-  const closeModalBtn = document.getElementById("close-modal");
 
   let isWaiting = false;
   let pendingTimer = null;
@@ -35,10 +32,7 @@
 
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
-    const icon = themeBtn.querySelector("i");
-    if (icon) {
-      icon.className = theme === "dark" ? "fa-solid fa-sun" : "fa-solid fa-moon";
-    }
+    themeBtn.setAttribute("aria-checked", theme === "dark" ? "true" : "false");
     themeBtn.title = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
   }
 
@@ -69,26 +63,8 @@
   closeSidebarBtn.addEventListener("click", closeDrawer);
   backdrop.addEventListener("click", closeDrawer);
 
-  function openModal() {
-    aiModal.hidden = false;
-    closeModalBtn.focus();
-  }
-
-  function closeModal() {
-    aiModal.hidden = true;
-  }
-
-  infoBtn.addEventListener("click", openModal);
-  closeModalBtn.addEventListener("click", closeModal);
-  aiModal.addEventListener("click", e => {
-    if (e.target === aiModal) closeModal();
-  });
-
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") {
-      if (!aiModal.hidden) closeModal();
-      else closeDrawer();
-    }
+    if (e.key === "Escape") closeDrawer();
   });
 
   // ===== TOPIC EXPLORER SIDEBAR =====

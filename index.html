@@ -34,16 +34,6 @@
       </div>
 
       <nav id="topic-nav" class="topic-nav"></nav>
-
-      <div class="sidebar-foot">
-        <div class="scope-card">
-          <div class="scope-title">
-            <i class="fa-solid fa-shield-halved"></i>
-            <span>Strict Beginner Scope</span>
-          </div>
-          <p>Answers only beginner programming concepts &amp; refuses unknown or advanced topics honestly.</p>
-        </div>
-      </div>
     </aside>
 
     <!-- Main Chat Workspace -->
@@ -60,19 +50,18 @@
           <div class="brand-text">
             <div class="brand-row">
               <h1>CodeStarter</h1>
-              <span class="status-pill"><span class="status-dot"></span>Ready</span>
             </div>
             <p>Beginner Programming Concepts AI</p>
           </div>
         </div>
 
         <div class="topbar-actions">
-          <button id="info-btn" class="ghost-btn" type="button" title="How the AI Engine works">
-            <i class="fa-solid fa-brain"></i>
-            <span class="btn-label">AI Engine</span>
-          </button>
-          <button id="theme-btn" class="icon-btn" type="button" aria-label="Toggle light/dark theme" title="Toggle theme">
-            <i class="fa-solid fa-moon"></i>
+          <button id="theme-btn" class="theme-switch" type="button" role="switch" aria-checked="false" aria-label="Toggle light/dark theme" title="Toggle theme">
+            <span class="theme-track">
+              <i class="fa-solid fa-sun theme-ic-sun" aria-hidden="true"></i>
+              <i class="fa-solid fa-moon theme-ic-moon" aria-hidden="true"></i>
+              <span class="theme-thumb"></span>
+            </span>
           </button>
           <button id="clear" class="ghost-btn" type="button" title="Start a new chat">
             <i class="fa-solid fa-rotate-right"></i>
@@ -107,74 +96,8 @@
             <span>Send</span>
           </button>
         </form>
-        <div class="composer-hint">
-          <span><kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for new line</span>
-          <span>Try follow-ups: <em>"Explain simpler"</em>, <em>"Show another example"</em>, <em>"Quiz me"</em></span>
-        </div>
       </div>
     </main>
-  </div>
-
-  <!-- AI Engine Architecture Modal -->
-  <div id="ai-modal" class="modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
-    <div class="modal-card">
-      <div class="modal-head">
-        <div class="modal-title-wrap">
-          <span class="logo-badge sm"><i class="fa-solid fa-brain"></i></span>
-          <h2 id="ai-modal-title">How CodeStarter AI Handles Prompts</h2>
-        </div>
-        <button id="close-modal" class="icon-btn" type="button" aria-label="Close modal">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <div class="modal-body">
-        <p class="modal-intro">Built for high-precision, zero-hallucination beginner programming guidance using a 6-stage deterministic NLP pipeline:</p>
-        <div class="pipeline-grid">
-          <div class="pipe-step">
-            <i class="fa-solid fa-wand-magic-sparkles"></i>
-            <div>
-              <h3>1. Symbol &amp; Text Normalization</h3>
-              <p>Preserves coding operators like <code>==</code>, <code>!=</code>, <code>=</code>, <code>%</code>, and <code>C++</code> before cleaning punctuation.</p>
-            </div>
-          </div>
-          <div class="pipe-step">
-            <i class="fa-solid fa-spell-check"></i>
-            <div>
-              <h3>2. Fuzzy Typo Correction</h3>
-              <p>Uses Damerau-Levenshtein edit distance over a curated coding lexicon (e.g., <em>varible → variable</em>) while protecting common English words.</p>
-            </div>
-          </div>
-          <div class="pipe-step">
-            <i class="fa-solid fa-shield-halved"></i>
-            <div>
-              <h3>3. Dual Domain Guardrails</h3>
-              <p>Blocks non-coding homonyms (<em>"slice of pizza"</em>, <em>"guitar string"</em>) and politely refuses advanced frameworks/CS topics instead of guessing.</p>
-            </div>
-          </div>
-          <div class="pipe-step">
-            <i class="fa-solid fa-scale-balanced"></i>
-            <div>
-              <h3>4. Comparison &amp; Code Diagnosis</h3>
-              <p>Detects side-by-side comparisons (<code>=</code> vs <code>==</code>, <code>for</code> vs <code>while</code>) and spots beginner syntax bugs like <code>if x = 5:</code>.</p>
-            </div>
-          </div>
-          <div class="pipe-step">
-            <i class="fa-solid fa-chart-simple"></i>
-            <div>
-              <h3>5. Weighted Confidence Gate</h3>
-              <p>Combines strong/medium/weak keyword weights with token coverage. Ambiguous matches trigger clarification instead of wrong answers.</p>
-            </div>
-          </div>
-          <div class="pipe-step">
-            <i class="fa-solid fa-comments"></i>
-            <div>
-              <h3>6. Dialogue State Memory</h3>
-              <p>Tracks active topic context for follow-ups like <em>"Explain simpler"</em>, <em>"Show another example"</em>, and interactive mini-quizzes.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
   </div>
 
   <script src="js/knowledge.js"></script>
