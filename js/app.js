@@ -32,17 +32,13 @@
 
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
-    themeBtn.setAttribute("aria-checked", theme === "dark" ? "true" : "false");
-    const thumbIcon = themeBtn.querySelector(".theme-thumb i");
-    if (thumbIcon) {
-      thumbIcon.className = theme === "dark" ? "fa-solid fa-moon" : "fa-solid fa-sun";
-    }
+    themeBtn.checked = theme === "light";
     themeBtn.title = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
   }
 
   applyTheme(getPreferredTheme());
-  themeBtn.addEventListener("click", () => {
-    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  themeBtn.addEventListener("change", () => {
+    const next = themeBtn.checked ? "light" : "dark";
     localStorage.setItem("codestarter_theme", next);
     applyTheme(next);
   });
@@ -454,6 +450,15 @@
     return row;
   }
 
+  const WORKING_WORDS = [
+    "Tokenizing…",
+    "Disambiguating…",
+    "Calibrating…",
+    "Synthesizing…",
+    "Formulating…",
+    "Evaluating…"
+  ];
+
   function showTypingIndicator() {
     const row = document.createElement("div");
     row.className = "msg-row bot";
@@ -468,8 +473,27 @@
 
     const bubble = document.createElement("div");
     bubble.className = "bubble";
-    bubble.innerHTML = '<div class="typing-row"><span class="dots"><span></span><span></span><span></span></span><span class="typing-label">Analyzing prompt…</span></div>';
 
+    const wrap = document.createElement("div");
+    wrap.className = "typing-row";
+    wrap.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>';
+
+    const label = document.createElement("span");
+    label.className = "typing-label";
+    let idx = Math.floor(Math.random() * WORKING_WORDS.length);
+    label.textContent = WORKING_WORDS[idx];
+    wrap.appendChild(label);
+
+    const cycleId = setInterval(() => {
+      idx = (idx + 1) % WORKING_WORDS.length;
+      const nextLabel = document.createElement("span");
+      nextLabel.className = "typing-label";
+      nextLabel.textContent = WORKING_WORDS[idx];
+      wrap.replaceChild(nextLabel, wrap.querySelector(".typing-label"));
+    }, 260);
+
+    row._cycleId = cycleId;
+    bubble.appendChild(wrap);
     col.appendChild(bubble);
     row.appendChild(avatar);
     row.appendChild(col);
@@ -535,8 +559,8 @@
     updateComposerState();
 
     const typingRow = showTypingIndicator();
-    // Fast, crisp response (200ms) — feels responsive with zero perceived lag
     pendingTimer = setTimeout(() => {
+      if (typingRow._cycleId) clearInterval(typingRow._cycleId);
       typingRow.remove();
       const res = session.respond(text);
       appendMessage("bot", res.answer, res);
@@ -545,7 +569,7 @@
       pendingTimer = null;
       updateComposerState();
       if (!isMobile()) input.focus();
-    }, 200);
+    }, 620);
   }
 
   form.addEventListener("submit", e => {

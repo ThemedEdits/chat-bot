@@ -213,10 +213,12 @@ body.sidebar-collapsed .sidebar {
 }
 
 .sidebar-head {
+  height: 64px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 16px 12px;
+  padding: 0 16px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -390,10 +392,11 @@ body.sidebar-collapsed .sidebar {
 
 /* ===== TOPBAR ===== */
 .topbar {
+  height: 64px;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 20px;
+  padding: 0 20px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
   backdrop-filter: blur(10px);
@@ -492,48 +495,166 @@ body.sidebar-collapsed .sidebar {
   gap: 10px;
 }
 
-/* ===== THEME SLIDER SWITCH ===== */
-.theme-switch {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-}
-
-.theme-track {
-  position: relative;
-  width: 56px;
+/* From Uiverse.io by JkHuger - https://uiverse.io/JkHuger/itchy-turtle-45
+   MIT License, Copyright (c) JkHuger (JkHuger) */
+.theme-switch-wrap {
+  width: 78px;
   height: 30px;
-  border-radius: 999px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-strong);
   display: flex;
   align-items: center;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.theme-thumb {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 24px;
-  height: 24px;
+.theme-uiverse-switch {
+  position: relative;
+  width: 130px;
+  height: 50px;
+  margin: 0;
+  transform: scale(0.6);
+  transform-origin: center center;
+  flex-shrink: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: rgb(4, 52, 73);
+  background-size: cover;
+  background-repeat: no-repeat;
+  border-radius: 25px;
+  transition: background-image .7s ease-in-out, background-color .5s ease-in-out;
+  outline: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.theme-uiverse-switch:checked {
+  background-color: rgb(0, 195, 255);
+  background-size: cover;
+  transition: background-image 1s ease-in-out, background-color .5s ease-in-out;
+}
+
+.theme-uiverse-switch:after {
+  content: '';
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
-  background: var(--surface);
-  color: #d97706;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  box-shadow: 0 1px 4px rgba(8, 24, 21, 0.22);
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease;
+  background-color: #fff;
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  transform: translateX(0px);
+  animation: uiverse-off .7s forwards cubic-bezier(.8, .5, .2, 1.4);
+  box-shadow: inset 5px -5px 4px rgba(53, 53, 53, 0.3);
 }
 
-:root[data-theme="dark"] .theme-thumb {
-  transform: translateX(26px);
-  background: var(--accent);
-  color: #a7dec4;
+@keyframes uiverse-off {
+  0% {
+    transform: translateX(80px);
+    width: 46px;
+  }
+  50% {
+    width: 75px;
+    border-radius: 25px;
+  }
+  100% {
+    transform: translateX(0px);
+    width: 46px;
+  }
+}
+
+.theme-uiverse-switch:checked:after {
+  animation: uiverse-on .7s forwards cubic-bezier(.8, .5, .2, 1.4);
+  box-shadow: inset -5px -5px 4px rgba(53, 53, 53, 0.3);
+}
+
+@keyframes uiverse-on {
+  0% {
+    transform: translateX(0px);
+    width: 46px;
+  }
+  50% {
+    width: 75px;
+    border-radius: 25px;
+  }
+  100% {
+    transform: translateX(80px);
+    width: 46px;
+  }
+}
+
+.theme-uiverse-switch:checked:before {
+  content: '';
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  position: absolute;
+  left: 15px;
+  top: 5px;
+  transform-origin: 53px 10px;
+  background-color: transparent;
+  box-shadow: 5px -1px 0px #fff;
+  filter: blur(0px);
+  animation: uiverse-sun .7s forwards ease;
+}
+
+@keyframes uiverse-sun {
+  0% {
+    transform: rotate(170deg);
+    background-color: transparent;
+    box-shadow: 5px -1px 0px #fff;
+    filter: blur(0px);
+  }
+  50% {
+    background-color: transparent;
+    box-shadow: 5px -1px 0px #fff;
+    filter: blur(0px);
+  }
+  90% {
+    background-color: #f5daaa;
+    box-shadow: 0px 0px 10px #f5deb4, 0px 0px 20px #f5deb4, 0px 0px 30px #f5deb4, inset 0px 0px 2px #efd3a3;
+    filter: blur(1px);
+  }
+  100% {
+    transform: rotate(0deg);
+    background-color: #f5daaa;
+    box-shadow: 0px 0px 10px #f5deb4, 0px 0px 20px #f5deb4, 0px 0px 30px #f5deb4, inset 0px 0px 2px #efd3a3;
+    filter: blur(1px);
+  }
+}
+
+.theme-uiverse-switch:before {
+  content: '';
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  position: absolute;
+  left: 15px;
+  top: 5px;
+  filter: blur(1px);
+  background-color: #f5daaa;
+  box-shadow: 0px 0px 10px #f5deb4, 0px 0px 20px #f5deb4, 0px 0px 30px #f5deb4, inset 0px 0px 2px #efd3a3;
+  transform-origin: 53px 10px;
+  animation: uiverse-moon .7s forwards ease;
+}
+
+@keyframes uiverse-moon {
+  0% {
+    transform: rotate(0deg);
+    filter: blur(1px);
+  }
+  50% {
+    filter: blur(1px);
+  }
+  90% {
+    background-color: transparent;
+    box-shadow: 5px -1px 0px #fff;
+    filter: blur(0px);
+  }
+  100% {
+    transform: rotate(170deg);
+    background-color: transparent;
+    box-shadow: 5px -1px 0px #fff;
+    filter: blur(0px);
+  }
 }
 
 .icon-btn {
@@ -882,8 +1003,16 @@ body.sidebar-collapsed .sidebar {
 }
 
 .typing-label {
-  font-size: 12.5px;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--muted);
+  display: inline-block;
+  animation: workingWordIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes workingWordIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* ===== SCROLL TO BOTTOM BUTTON ===== */
