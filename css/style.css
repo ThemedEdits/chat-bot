@@ -495,10 +495,9 @@ body.sidebar-collapsed .sidebar {
   gap: 10px;
 }
 
-/* From Uiverse.io by JkHuger - https://uiverse.io/JkHuger/itchy-turtle-45
-   MIT License, Copyright (c) JkHuger (JkHuger) */
+
 .theme-switch-wrap {
-  width: 78px;
+  width: 56px;
   height: 30px;
   display: flex;
   align-items: center;
@@ -508,7 +507,7 @@ body.sidebar-collapsed .sidebar {
 
 .theme-uiverse-switch {
   position: relative;
-  width: 130px;
+  width: 94px;
   height: 50px;
   margin: 0;
   transform: scale(0.6);
@@ -548,11 +547,11 @@ body.sidebar-collapsed .sidebar {
 
 @keyframes uiverse-off {
   0% {
-    transform: translateX(80px);
+    transform: translateX(44px);
     width: 46px;
   }
   50% {
-    width: 75px;
+    width: 62px;
     border-radius: 25px;
   }
   100% {
@@ -572,11 +571,11 @@ body.sidebar-collapsed .sidebar {
     width: 46px;
   }
   50% {
-    width: 75px;
+    width: 62px;
     border-radius: 25px;
   }
   100% {
-    transform: translateX(80px);
+    transform: translateX(44px);
     width: 46px;
   }
 }
@@ -589,7 +588,7 @@ body.sidebar-collapsed .sidebar {
   position: absolute;
   left: 15px;
   top: 5px;
-  transform-origin: 53px 10px;
+  transform-origin: 35px 10px;
   background-color: transparent;
   box-shadow: 5px -1px 0px #fff;
   filter: blur(0px);
@@ -1352,7 +1351,7 @@ body.sidebar-collapsed .sidebar {
   }
 
   .theme-switch-wrap {
-    width: 60px;
+    width: 44px;
     height: 24px;
   }
 
