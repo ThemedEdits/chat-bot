@@ -186,7 +186,7 @@ textarea:focus-visible {
   background: var(--bg-subtle);
   border-bottom: 1px solid var(--border);
   text-align: center;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-secondary);
   flex-shrink: 0;
