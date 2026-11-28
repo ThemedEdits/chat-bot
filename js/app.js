@@ -490,7 +490,7 @@
       nextLabel.className = "typing-label";
       nextLabel.textContent = WORKING_WORDS[idx];
       wrap.replaceChild(nextLabel, wrap.querySelector(".typing-label"));
-    }, 260);
+    }, 850);
 
     row._cycleId = cycleId;
     bubble.appendChild(wrap);
@@ -548,6 +548,61 @@
     }
   });
 
+  function streamBubbleContent(bubble, onDone) {
+    const queue = [];
+    const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (node.nodeType === Node.ELEMENT_NODE && node.classList.contains("code-card")) {
+          return NodeFilter.FILTER_ACCEPT;
+        }
+        if (node.nodeType === Node.TEXT_NODE && node.nodeValue.trim().length > 0 && !node.parentElement.closest(".code-card")) {
+          return NodeFilter.FILTER_ACCEPT;
+        }
+        return NodeFilter.FILTER_SKIP;
+      }
+    });
+
+    let n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeType === Node.ELEMENT_NODE) {
+        n.style.opacity = "0";
+        n.style.transform = "translateY(4px)";
+        n.style.transition = "opacity 0.25s ease, transform 0.25s ease";
+        queue.push({ type: "card", el: n });
+      } else {
+        const words = n.nodeValue.match(/\S+\s*/g) || [n.nodeValue];
+        n.nodeValue = "";
+        for (const w of words) {
+          queue.push({ type: "word", node: n, text: w });
+        }
+      }
+    }
+
+    if (queue.length === 0) {
+      if (onDone) onDone();
+      return;
+    }
+
+    let i = 0;
+    const step = queue.length > 90 ? 2 : 1;
+    const timer = setInterval(() => {
+      for (let k = 0; k < step && i < queue.length; k++, i++) {
+        const item = queue[i];
+        if (item.type === "card") {
+          item.el.style.opacity = "1";
+          item.el.style.transform = "translateY(0)";
+        } else {
+          item.node.nodeValue += item.text;
+        }
+      }
+      scrollToBottom(false);
+      if (i >= queue.length) {
+        clearInterval(timer);
+        if (onDone) onDone();
+      }
+    }, 26);
+  }
+
   function ask(rawText) {
     const text = String(rawText || "").trim();
     if (!text || isWaiting) return;
@@ -563,13 +618,16 @@
       if (typingRow._cycleId) clearInterval(typingRow._cycleId);
       typingRow.remove();
       const res = session.respond(text);
-      appendMessage("bot", res.answer, res);
-      renderChips(res.chips);
-      isWaiting = false;
-      pendingTimer = null;
-      updateComposerState();
-      if (!isMobile()) input.focus();
-    }, 620);
+      const msgRow = appendMessage("bot", res.answer, res);
+      const bubble = msgRow.querySelector(".bubble");
+      streamBubbleContent(bubble, () => {
+        renderChips(res.chips);
+        isWaiting = false;
+        pendingTimer = null;
+        updateComposerState();
+        if (!isMobile()) input.focus();
+      });
+    }, 2100);
   }
 
   form.addEventListener("submit", e => {

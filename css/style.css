@@ -661,7 +661,7 @@ body.sidebar-collapsed .sidebar {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  border: 1px solid var(--border);
+  border: none;
   background: var(--surface);
   color: var(--text-secondary);
   display: grid;
@@ -1347,8 +1347,17 @@ body.sidebar-collapsed .sidebar {
 
 @media (max-width: 640px) {
   .topbar {
-    padding: 10px 12px;
-    gap: 9px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .theme-switch-wrap {
+    width: 60px;
+    height: 24px;
+  }
+
+  .theme-uiverse-switch {
+    transform: scale(0.46);
   }
 
   .logo-badge {
@@ -1366,6 +1375,15 @@ body.sidebar-collapsed .sidebar {
 
   .ghost-btn {
     padding: 0 10px;
+  }
+
+  .theme-switch-wrap {
+    width: 64px;
+    height: 26px;
+  }
+
+  .theme-uiverse-switch {
+    transform: scale(0.48);
   }
 
   .chat-log {
