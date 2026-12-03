@@ -411,7 +411,7 @@
     avatar.className = "avatar";
     avatar.setAttribute("aria-hidden", "true");
     avatar.innerHTML = role === "bot"
-      ? '<i class="fa-solid fa-robot"></i>'
+      ? '<span class="bot-avatar-icon" aria-hidden="true"></span>'
       : '<i class="fa-solid fa-user"></i>';
 
     const col = document.createElement("div");
@@ -466,7 +466,7 @@
     const avatar = document.createElement("div");
     avatar.className = "avatar";
     avatar.setAttribute("aria-hidden", "true");
-    avatar.innerHTML = '<i class="fa-solid fa-robot"></i>';
+    avatar.innerHTML = '<span class="bot-avatar-icon" aria-hidden="true"></span>';
 
     const col = document.createElement("div");
     col.className = "msg-col";

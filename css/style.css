@@ -803,9 +803,28 @@ body.sidebar-collapsed .sidebar {
 }
 
 .msg-row.bot .avatar {
-  background: var(--accent-soft);
+  background: transparent;
+  border: none;
   color: var(--accent);
-  border: 1px solid rgba(99, 102, 241, 0.2);
+}
+
+.bot-avatar-icon {
+  width: 28px;
+  height: 28px;
+  display: block;
+  background-color: var(--accent);
+  -webkit-mask: url("../assets/bot-icon.png") center / contain no-repeat;
+  mask: url("../assets/bot-icon.png") center / contain no-repeat;
+}
+
+:root[data-theme="dark"] .bot-avatar-icon {
+  background-color: var(--emerald);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .bot-avatar-icon {
+    background-color: var(--emerald);
+  }
 }
 
 .msg-row.user .avatar {
@@ -1169,46 +1188,46 @@ body.sidebar-collapsed .sidebar {
 .input-wrap::after {
   content: "";
   position: absolute;
-  inset: -1.5px;
-  border-radius: 15.5px;
+  inset: -1px;
+  border-radius: 15px;
   background: var(--prompt-glow-grad);
-  animation: promptGlowSpin 5.5s linear infinite;
+  animation: promptGlowSpin 6.5s linear infinite;
   pointer-events: none;
 }
 
 .input-wrap::before {
   z-index: -1;
-  opacity: 0.72;
+  opacity: 0.42;
   transition: opacity 0.25s ease;
 }
 
 .input-wrap::after {
-  inset: -3px;
-  border-radius: 17px;
+  inset: -1px;
+  border-radius: 15px;
   z-index: -2;
-  filter: blur(11px);
-  opacity: 0.34;
+  filter: blur(7px);
+  opacity: 0.14;
   transition: opacity 0.25s ease, filter 0.25s ease;
 }
 
 .input-wrap:hover::before {
-  opacity: 0.92;
+  opacity: 0.6;
 }
 
 .input-wrap:hover::after {
-  opacity: 0.5;
-  filter: blur(13px);
+  opacity: 0.22;
+  filter: blur(8px);
 }
 
 .input-wrap:focus-within::before {
-  opacity: 1;
-  animation-duration: 3.4s;
+  opacity: 0.78;
+  animation-duration: 4.5s;
 }
 
 .input-wrap:focus-within::after {
-  opacity: 0.72;
-  filter: blur(15px);
-  animation-duration: 3.4s;
+  opacity: 0.34;
+  filter: blur(9px);
+  animation-duration: 4.5s;
 }
 
 .input-wrap textarea {
@@ -1320,7 +1339,7 @@ body.sidebar-collapsed .sidebar {
 }
 
 .send-btn:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: #326a53;
   transform: translateY(-1px);
 }
 
