@@ -15,6 +15,7 @@
   --accent-hover: #408268;
   --accent-soft: rgba(38, 83, 65, 0.1);
   --accent-glow: rgba(38, 83, 65, 0.22);
+  --prompt-glow-grad: conic-gradient(from var(--prompt-glow-angle), #265341 0deg, #408268 75deg, #a7dec4 160deg, #7eb89f 240deg, #408268 305deg, #265341 360deg);
   --user-bubble: linear-gradient(135deg, #265341 0%, #408268 100%);
   --user-text: #ffffff;
 
@@ -61,6 +62,7 @@
     --accent-hover: #a7dec4;
     --accent-soft: rgba(167, 222, 196, 0.14);
     --accent-glow: rgba(64, 130, 104, 0.35);
+    --prompt-glow-grad: conic-gradient(from var(--prompt-glow-angle), #193b31 0deg, #408268 75deg, #a7dec4 165deg, #bfe8d5 235deg, #408268 305deg, #193b31 360deg);
     --user-bubble: linear-gradient(135deg, #265341 0%, #408268 100%);
 
     --bot-bubble: #0e241f;
@@ -99,6 +101,7 @@
   --accent-hover: #a7dec4;
   --accent-soft: rgba(167, 222, 196, 0.14);
   --accent-glow: rgba(64, 130, 104, 0.35);
+  --prompt-glow-grad: conic-gradient(from var(--prompt-glow-angle), #193b31 0deg, #408268 75deg, #a7dec4 165deg, #bfe8d5 235deg, #408268 305deg, #193b31 360deg);
   --user-bubble: linear-gradient(135deg, #265341 0%, #408268 100%);
 
   --bot-bubble: #0e241f;
@@ -1075,11 +1078,24 @@ body.sidebar-collapsed .sidebar {
 }
 
 /* ===== COMPOSER DOCK & CHIPS ===== */
+@property --prompt-glow-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes promptGlowSpin {
+  from { --prompt-glow-angle: 0deg; }
+  to { --prompt-glow-angle: 360deg; }
+}
+
 .composer-dock {
+  position: relative;
+  z-index: 2;
   flex-shrink: 0;
   border-top: 1px solid var(--border);
   background: var(--surface);
-  padding: 10px 20px 12px;
+  padding: 10px 20px 15px;
 }
 
 .composer-dock > * {
@@ -1128,6 +1144,8 @@ body.sidebar-collapsed .sidebar {
 }
 
 .composer {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: flex-end;
   gap: 10px;
@@ -1135,19 +1153,62 @@ body.sidebar-collapsed .sidebar {
 
 .input-wrap {
   position: relative;
+  --prompt-glow-angle: 120deg;
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
   background: var(--bg);
-  border: 1px solid var(--border-strong);
+  border: 0;
   border-radius: 14px;
-  padding: 2px 12px;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  padding: 3px 13px;
+  transition: background-color 0.2s ease;
 }
 
-.input-wrap:focus-within {
-  box-shadow: 0 0 0 1.5px var(--accent);
+.input-wrap::before,
+.input-wrap::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 15.5px;
+  background: var(--prompt-glow-grad);
+  animation: promptGlowSpin 5.5s linear infinite;
+  pointer-events: none;
+}
+
+.input-wrap::before {
+  z-index: -1;
+  opacity: 0.72;
+  transition: opacity 0.25s ease;
+}
+
+.input-wrap::after {
+  inset: -3px;
+  border-radius: 17px;
+  z-index: -2;
+  filter: blur(11px);
+  opacity: 0.34;
+  transition: opacity 0.25s ease, filter 0.25s ease;
+}
+
+.input-wrap:hover::before {
+  opacity: 0.92;
+}
+
+.input-wrap:hover::after {
+  opacity: 0.5;
+  filter: blur(13px);
+}
+
+.input-wrap:focus-within::before {
+  opacity: 1;
+  animation-duration: 3.4s;
+}
+
+.input-wrap:focus-within::after {
+  opacity: 0.72;
+  filter: blur(15px);
+  animation-duration: 3.4s;
 }
 
 .input-wrap textarea {
@@ -1182,6 +1243,8 @@ body.sidebar-collapsed .sidebar {
 }
 
 .send-btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1197,6 +1260,63 @@ body.sidebar-collapsed .sidebar {
   flex-shrink: 0;
   box-shadow: 0 4px 12px var(--accent-glow);
   transition: background-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
+}
+
+.send-btn i {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+@keyframes planeFly {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  38% {
+    transform: translate(11px, -22px) scale(0.88);
+    opacity: 0;
+  }
+  42% {
+    transform: translate(-11px, 22px) scale(0.88);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes planeFlyClick {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  38% {
+    transform: translate(11px, -22px) scale(0.88);
+    opacity: 0;
+  }
+  42% {
+    transform: translate(-11px, 22px) scale(0.88);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .send-btn:hover:not(:disabled) i {
+    animation: planeFly 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+.send-btn:active:not(:disabled) i {
+  animation: planeFly 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.send-btn.is-flying i {
+  animation: planeFlyClick 0.56s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .send-btn:hover:not(:disabled) {

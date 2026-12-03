@@ -2,7 +2,6 @@
 (() => {
   const session = window.CodeStarterEngine.createSession();
   const TOPICS = session.getTopics();
-  const STARTER_CHIPS = session.getStarterChips();
 
   // DOM Elements
   const log = document.getElementById("log");
@@ -506,7 +505,7 @@
   // ===== DYNAMIC CONTEXTUAL CHIPS =====
   function renderChips(list) {
     chipsEl.textContent = "";
-    const items = (list && list.length ? list : STARTER_CHIPS).slice(0, 6);
+    const items = (list && list.length ? list : session.getRandomStarterChips(5)).slice(0, 6);
     items.forEach(text => {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -524,6 +523,21 @@
   });
 
   // ===== COMPOSER & SUBMIT FLOW =====
+  let flyTimer = null;
+  function triggerSendPlaneFlight() {
+    sendBtn.classList.remove("is-flying");
+    void sendBtn.offsetWidth;
+    sendBtn.classList.add("is-flying");
+    if (flyTimer) clearTimeout(flyTimer);
+    flyTimer = setTimeout(() => {
+      sendBtn.classList.remove("is-flying");
+      flyTimer = null;
+    }, 600);
+  }
+
+  sendBtn.addEventListener("pointerdown", () => {
+    if (!sendBtn.disabled) triggerSendPlaneFlight();
+  });
   function resizeTextarea() {
     input.style.height = "auto";
     const nextH = Math.min(input.scrollHeight, 132);
@@ -605,6 +619,9 @@
   }
 
   async function fetchGeminiOrFallback(text) {
+    if (session.getState().pendingQuiz && /^\s*(?:option\s+|answer\s*(?:is)?\s*)?([abc])\s*[).:]?\s*$/i.test(text)) {
+      return session.respond(text);
+    }
     try {
       const resp = await fetch("/api/chat", {
         method: "POST",
@@ -613,7 +630,17 @@
       });
       if (resp.ok) {
         const data = await resp.json();
-        if (data && data.answer) return data;
+        if (data && data.answer) {
+          session.syncContext(text);
+          const isQuizChoices = Array.isArray(data.chips) && data.chips.length === 3 && data.chips.every(c => /^[ABC]$/.test(c));
+          if (!isQuizChoices) {
+            const safeChips = Array.isArray(data.chips) ? data.chips.filter(c => session.isAnswerable(c)) : [];
+            data.chips = safeChips.length >= 3
+              ? safeChips
+              : session.generateContextualChips(text, { answer: data.answer, exclude: [text] });
+          }
+          return data;
+        }
       }
     } catch {
       // Offline / local file:// fallback
@@ -658,6 +685,9 @@
 
   form.addEventListener("submit", e => {
     e.preventDefault();
+    if (!sendBtn.disabled && !sendBtn.classList.contains("is-flying")) {
+      triggerSendPlaneFlight();
+    }
     ask(input.value);
   });
 
@@ -675,7 +705,7 @@
       intent: "SMALL_TALK_HI",
       heading: "Welcome to CodeStarter"
     });
-    renderChips(STARTER_CHIPS);
+    renderChips(session.getRandomStarterChips(5));
     updateComposerState();
     scrollBtn.hidden = true;
   }

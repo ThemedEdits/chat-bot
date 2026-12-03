@@ -32,12 +32,27 @@ STRICT GUARDRAILS:
 FORMATTING RULES:
 - Keep answers clear, beginner-friendly, and concise (around 70-180 words).
 - Wrap ALL multi-line code blocks using ~~~ fences (e.g. ~~~python ... ~~~ or ~~~javascript ... ~~~), never triple backticks.
-- Use **bold** for key terms and \`inline code\` for short symbols.`;
+- Use **bold** for key terms and \`inline code\` for short symbols.
+- At the very end of an in-scope answer, on its own final line, output \`SUGGESTIONS: question 1 | question 2 | question 3\` with 3 short, answerable beginner follow-up questions strictly related to the user's prompt and within the ALLOWED SCOPE above. Do not include SUGGESTIONS when declining out-of-scope questions.`;
 
 function normalizeFences(text) {
   return String(text || "").replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, body) => {
     return `~~~${lang || "python"}\n${body.replace(/\n$/, "")}\n~~~`;
   });
+}
+
+function extractSuggestions(rawText) {
+  const str = String(rawText || "");
+  const match = str.match(/(?:\r?\n)+\s*SUGGESTIONS:\s*(.+?)\s*$/i);
+  if (!match) {
+    return { cleanText: str.trim(), suggestions: [] };
+  }
+  const cleanText = str.slice(0, match.index).trim();
+  const suggestions = match[1]
+    .split("|")
+    .map(s => s.replace(/^["'`•\-\d.)\s]+|["'`\s]+$/g, "").trim())
+    .filter(s => s.length >= 4 && s.length <= 70 && Engine.isAnswerable(s));
+  return { cleanText, suggestions };
 }
 
 function isPromptInjection(text) {
@@ -68,7 +83,7 @@ module.exports = async function handler(req, res) {
   if (message.length > 500) {
     return res.status(400).json({
       answer: "Please keep your question under **500 characters** so I can give you a clear, beginner-friendly answer.",
-      chips: Engine.CHIPS.slice(0, 4),
+      chips: Engine.getRandomStarterChips(4),
       guardrail: "LENGTH_LIMIT"
     });
   }
@@ -78,7 +93,7 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({
       heading: "Out of Scope",
       answer: "I'm **CodeStarter**, and I stay strictly focused on helping with **beginner programming concepts**. What coding fundamental would you like to explore?",
-      chips: Engine.CHIPS.slice(0, 5),
+      chips: Engine.getRandomStarterChips(5),
       guardrail: "PROMPT_INJECTION"
     });
   }
@@ -94,7 +109,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({
         heading: localCheck.heading,
         answer: localCheck.answer,
-        chips: localCheck.chips || Engine.CHIPS.slice(0, 4),
+        chips: localCheck.chips || Engine.getRandomStarterChips(5, [message]),
         guardrail: localCheck.intent
       });
     }
@@ -143,10 +158,17 @@ module.exports = async function handler(req, res) {
       return res.status(502).json({ error: "EMPTY_GEMINI_RESPONSE" });
     }
 
-    const answer = normalizeFences(rawAnswer.trim());
+    const { cleanText, suggestions } = extractSuggestions(rawAnswer);
+    const answer = normalizeFences(cleanText);
+    const chips = Engine.generateContextualChips(message, {
+      answer,
+      extraSuggestions: suggestions,
+      exclude: [message],
+      count: 5
+    });
     return res.status(200).json({
       answer,
-      chips: ["Explain simpler", "Show another example", "Quiz me", ...Engine.CHIPS.slice(0, 2)],
+      chips,
       source: "gemini"
     });
   } catch (err) {

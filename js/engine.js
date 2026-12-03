@@ -14,7 +14,7 @@
     root.CodeStarterEngine = factory(root.CODESTARTER_DATA);
   }
 })(typeof self !== "undefined" ? self : this, function (data) {
-  const { KB, COMPARISONS, ADVANCED_TOPICS, NON_CODING_CUES, TYPO_MAP, CHIPS, SMALL, OFF } = data;
+  const { KB, COMPARISONS, ADVANCED_TOPICS, NON_CODING_CUES, TYPO_MAP, CHIPS, TOPIC_META = {}, STARTER_POOL = CHIPS, SMALL, OFF } = data;
 
   const STOPWORDS = new Set([
     "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
@@ -53,7 +53,10 @@
     "gate", "rate", "mate", "love", "live", "give", "five", "nine", "zero", "four", "blue",
     "true", "glue", "clue", "shoe", "rice", "nice", "dice", "mice", "price", "twice", "spice",
     "slice", "theory", "story", "history", "biology", "physics", "music", "movie", "hotel",
-    "money", "paper", "water", "light", "night", "right", "might", "sight", "fight", "tight"
+    "money", "paper", "water", "light", "night", "right", "might", "sight", "fight", "tight",
+    "readable", "written", "clean", "meaning", "difference", "compare", "beginner", "choose",
+    "pick", "start", "language", "languages", "first", "simpler", "simple", "another",
+    "example", "analogy", "easier"
   ]);
 
   const CODING_FRAME_WORDS = new Set([
@@ -97,6 +100,7 @@
     if (w.length >= 4) LEXICON.add(w);
   }
   const LEXICON_LIST = Array.from(LEXICON);
+  const GLOBAL_ANSWERABLE_CACHE = new Map();
 
   // Damerau-Levenshtein distance with early cutoff
   function editDistance(a, b) {
@@ -118,21 +122,25 @@
     return dp[la][lb];
   }
 
+  function hasOwnTypo(w) {
+    return Object.prototype.hasOwnProperty.call(TYPO_MAP, w);
+  }
+
   function collapseRepeats(w) {
     if (!/(.)\1{2,}/.test(w)) return w;
     // Try keeping double letters (e.g. loooop -> loop) before single (helloooo -> hello -> helo)
     const doubled = w.replace(/(.)\1{2,}/g, "$1$1");
-    if (LEXICON.has(doubled) || TYPO_MAP[doubled] || ENGLISH_SAFE_WORDS.has(doubled)) return doubled;
+    if (LEXICON.has(doubled) || hasOwnTypo(doubled) || ENGLISH_SAFE_WORDS.has(doubled)) return doubled;
     const singled = w.replace(/(.)\1{2,}/g, "$1");
-    if (LEXICON.has(singled) || TYPO_MAP[singled] || ENGLISH_SAFE_WORDS.has(singled)) return singled;
+    if (LEXICON.has(singled) || hasOwnTypo(singled) || ENGLISH_SAFE_WORDS.has(singled)) return singled;
     return doubled;
   }
 
   function spellCorrect(word) {
-    if (TYPO_MAP[word]) return { word: TYPO_MAP[word], corrected: true };
+    if (hasOwnTypo(word)) return { word: TYPO_MAP[word], corrected: true };
     const collapsed = collapseRepeats(word);
     if (collapsed !== word) {
-      if (TYPO_MAP[collapsed]) return { word: TYPO_MAP[collapsed], corrected: true };
+      if (hasOwnTypo(collapsed)) return { word: TYPO_MAP[collapsed], corrected: true };
       if (LEXICON.has(collapsed)) return { word: collapsed, corrected: true };
       word = collapsed;
     }
@@ -295,16 +303,25 @@
       return t ? t.t : null;
     }
 
-    function buildFollowUps(topicId) {
-      const t = TOPIC_BY_ID.get(topicId);
-      if (!t) return CHIPS.slice(0, 4);
-      const list = ["Explain simpler", "Show another example"];
-      if (t.quiz) list.push("Quiz me");
-      for (const rid of (t.related || []).slice(0, 2)) {
-        const rt = TOPIC_BY_ID.get(rid);
-        if (rt) list.push(rt.t);
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
       }
-      return list;
+      return copy;
+    }
+
+    function getTopicShortName(topic) {
+      if (!topic) return "";
+      if (TOPIC_META[topic.id] && TOPIC_META[topic.id].short) {
+        return TOPIC_META[topic.id].short;
+      }
+      return topic.t.replace(/\s*\([^)]*\)/g, "").trim().toLowerCase();
+    }
+
+    function buildFollowUps(topicId, userPrompt = "") {
+      return generateContextualChips(userPrompt, { topicId, exclude: userPrompt ? [userPrompt] : [] });
     }
 
     function stripLeadingSmallTalk(raw) {
@@ -342,7 +359,7 @@
           heading: "Outside Coding Scope",
           confidence: 95,
           answer: "I'm **CodeStarter**, and I'm built exclusively for **beginner programming concepts** — so I don't answer general non-coding questions.\n\nIf you'd like to learn coding fundamentals, try asking about **variables, `if/else`, loops, functions, lists, or debugging**!",
-          chips: CHIPS.slice(0, 5),
+          chips: getRandomStarterChips(5, [prep.raw]),
           corrections: prep.corrections
         };
       }
@@ -364,7 +381,7 @@
               heading: "Advanced / Specialized Topic",
               confidence: 92,
               answer: `It looks like you're asking about **${group.label}** (\`${term}\`), which goes beyond my **beginner programming concepts** scope.\n\nInstead of guessing or giving an incomplete answer, I stay strictly focused on core coding fundamentals. Once you master the basics below, jumping into \`${term}\` will be much easier!\n\n**Recommended foundations to explore:** ${pivotNames.map(n => `**${n}**`).join(", ")}.`,
-              chips: pivotNames.length ? pivotNames : CHIPS.slice(0, 4),
+              chips: pivotNames.length ? generateContextualChips(prep.raw, { pivotIds: group.pivot, exclude: [prep.raw] }) : getRandomStarterChips(5, [prep.raw]),
               corrections: prep.corrections
             };
           }
@@ -373,7 +390,216 @@
       return null;
     }
 
-    function checkComparison(prep) {
+    function computeIsAnswerable(candidateText) {
+      const text = String(candidateText || "").trim();
+      if (!text) return false;
+      const prep = preprocess(text);
+      if (looksLikeGibberish(prep)) return false;
+      if (checkNonCodingGuardrail(prep)) return false;
+      if (checkAdvancedGuardrail(prep)) return false;
+      if (checkComparison(prep, true)) return true;
+      if (detectCodeSnippet(text)) return true;
+
+      // Topic-anchored follow-ups (simpler/example/quiz) are answerable when they match a KB topic
+      const isFollowUp =
+        hasPhrase(prep.normalized, "quiz me") ||
+        hasPhrase(prep.normalized, "test me") ||
+        hasPhrase(prep.normalized, "simpler") ||
+        hasPhrase(prep.normalized, "more simply") ||
+        hasPhrase(prep.normalized, "analogy") ||
+        hasPhrase(prep.normalized, "another example") ||
+        hasPhrase(prep.normalized, "code example");
+
+      const { results, coverage } = scoreKB(prep);
+      const top = results[0];
+      const second = results[1];
+      if (!top) return false;
+      if (isFollowUp && top.score >= 3.5 && (top.strongHits > 0 || top.mediumHits > 0)) return true;
+      if (!(top.score >= 4.5 && (top.strongHits > 0 || (top.mediumHits > 0 && coverage >= 0.5) || coverage >= 0.6))) {
+        return false;
+      }
+      if (second && top.score < 8 && (top.score - second.score) <= 1.2 && top.strongHits === 0) {
+        return false;
+      }
+      return true;
+    }
+
+    function isAnswerable(candidateText) {
+      const key = String(candidateText || "").trim();
+      if (GLOBAL_ANSWERABLE_CACHE.has(key)) return GLOBAL_ANSWERABLE_CACHE.get(key);
+      const ok = computeIsAnswerable(key);
+      if (GLOBAL_ANSWERABLE_CACHE.size < 600) GLOBAL_ANSWERABLE_CACHE.set(key, ok);
+      return ok;
+    }
+
+    function normalizeForCompare(str) {
+      return String(str || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    }
+
+    function getRandomStarterChips(count = 5, exclude = []) {
+      const excluded = new Set(exclude.map(normalizeForCompare).filter(Boolean));
+      const picked = [];
+      for (const item of shuffleArray(STARTER_POOL)) {
+        const norm = normalizeForCompare(item);
+        if (!norm || excluded.has(norm)) continue;
+        if (isAnswerable(item)) {
+          picked.push(item);
+          if (picked.length >= count) break;
+        }
+      }
+      return picked;
+    }
+
+    function generateContextualChips(userPrompt = "", opts = {}) {
+      const count = opts.count || 5;
+      const excluded = new Set([userPrompt, ...(opts.exclude || [])].map(normalizeForCompare).filter(Boolean));
+
+      // Identify topics related to the user's last prompt (and optionally bot answer)
+      const matchedIds = [];
+      if (opts.topicId && TOPIC_BY_ID.has(opts.topicId)) {
+        matchedIds.push(opts.topicId);
+      }
+      if (Array.isArray(opts.pivotIds)) {
+        for (const pid of opts.pivotIds) {
+          if (TOPIC_BY_ID.has(pid) && !matchedIds.includes(pid)) matchedIds.push(pid);
+        }
+      }
+      if (userPrompt) {
+        const { results } = scoreKB(preprocess(userPrompt));
+        for (const r of results.slice(0, 3)) {
+          if (r.score >= 2.5 && !matchedIds.includes(r.topic.id)) {
+            matchedIds.push(r.topic.id);
+          }
+        }
+      }
+      if (matchedIds.length === 0 && opts.answer) {
+        const { results } = scoreKB(preprocess(String(opts.answer).slice(0, 500)));
+        for (const r of results.slice(0, 2)) {
+          if (r.score >= 4 && !matchedIds.includes(r.topic.id)) {
+            matchedIds.push(r.topic.id);
+          }
+        }
+      }
+
+      const primaryId = matchedIds[0] || null;
+      const primaryTopic = primaryId ? TOPIC_BY_ID.get(primaryId) : null;
+
+      if (!primaryTopic) {
+        const extra = Array.isArray(opts.extraSuggestions)
+          ? shuffleArray(opts.extraSuggestions).filter(s => !excluded.has(normalizeForCompare(s)) && isAnswerable(s))
+          : [];
+        const combined = [];
+        const seen = new Set(excluded);
+        for (const s of [...extra, ...getRandomStarterChips(count + 3, opts.exclude)]) {
+          const norm = normalizeForCompare(s);
+          if (!norm || seen.has(norm)) continue;
+          seen.add(norm);
+          combined.push(s);
+          if (combined.length >= count) break;
+        }
+        return combined;
+      }
+
+      const short = getTopicShortName(primaryTopic);
+      const directPool = [];
+      const relatedPool = [];
+
+      // Varied topic-anchored follow-up phrasings (never fixed!)
+      const analogyTemplates = [
+        `Explain ${short} with an analogy`,
+        `Explain ${short} more simply`
+      ];
+      const exampleTemplates = [
+        `Show another ${short} example`,
+        `Code example of ${short}`
+      ];
+      directPool.push(analogyTemplates[Math.floor(Math.random() * analogyTemplates.length)]);
+      directPool.push(exampleTemplates[Math.floor(Math.random() * exampleTemplates.length)]);
+      if (primaryTopic.quiz) {
+        const quizTemplates = [`Quiz me on ${short}`, `Test me on ${short}`];
+        directPool.push(quizTemplates[Math.floor(Math.random() * quizTemplates.length)]);
+      }
+
+      const primaryMeta = TOPIC_META[primaryTopic.id];
+      if (primaryMeta && Array.isArray(primaryMeta.questions)) {
+        for (const q of primaryMeta.questions) directPool.push(q);
+      }
+
+      // Extra model-suggested items if valid & answerable
+      if (Array.isArray(opts.extraSuggestions)) {
+        for (const s of opts.extraSuggestions) directPool.push(s);
+      }
+
+      // Questions from secondary matched topics, related topics, and same-category peers
+      const neighborIds = new Set([...matchedIds.slice(1), ...(primaryTopic.related || [])]);
+      for (const peer of KB) {
+        if (peer.id !== primaryTopic.id && peer.cat === primaryTopic.cat) {
+          neighborIds.add(peer.id);
+        }
+      }
+      for (const nid of neighborIds) {
+        const nMeta = TOPIC_META[nid];
+        if (nMeta && Array.isArray(nMeta.questions)) {
+          for (const q of nMeta.questions) relatedPool.push(q);
+        } else {
+          const nt = TOPIC_BY_ID.get(nid);
+          if (nt) relatedPool.push(nt.t);
+        }
+      }
+
+      // Comparisons tied to primary topic
+      for (const comp of COMPARISONS) {
+        if (comp.related && comp.related.includes(primaryTopic.id)) {
+          const cleanTitle = comp.t.replace(/`/g, "");
+          relatedPool.push(cleanTitle);
+        }
+      }
+
+      const validDirect = shuffleArray(directPool).filter(s => {
+        const norm = normalizeForCompare(s);
+        return norm && !excluded.has(norm) && isAnswerable(s);
+      });
+      const validRelated = shuffleArray(relatedPool).filter(s => {
+        const norm = normalizeForCompare(s);
+        return norm && !excluded.has(norm) && isAnswerable(s);
+      });
+
+      const picked = [];
+      const seen = new Set(excluded);
+      const addUnique = item => {
+        const norm = normalizeForCompare(item);
+        if (!norm || seen.has(norm)) return false;
+        seen.add(norm);
+        picked.push(item);
+        return true;
+      };
+
+      // Mix 2 direct prompt-related follow-ups + 3 related questions randomly
+      for (const item of validDirect) {
+        if (picked.length >= 2) break;
+        addUnique(item);
+      }
+      for (const item of validRelated) {
+        if (picked.length >= count) break;
+        addUnique(item);
+      }
+      if (picked.length < count) {
+        for (const item of validDirect) {
+          if (picked.length >= count) break;
+          addUnique(item);
+        }
+      }
+      if (picked.length < count) {
+        for (const item of getRandomStarterChips(count, opts.exclude)) {
+          if (picked.length >= count) break;
+          addUnique(item);
+        }
+      }
+
+      return shuffleArray(picked).slice(0, count);
+    }
+
+    function checkComparison(prep, dryRun = false) {
       const isCompareQuery =
         hasPhrase(prep.normalized, "vs") ||
         hasPhrase(prep.normalized, "versus") ||
@@ -388,15 +614,18 @@
         const matchA = comp.terms[0].some(term => hasPhrase(prep.normalized, term));
         const matchB = comp.terms[1].some(term => hasPhrase(prep.normalized, term));
         if (matchA && matchB) {
-          state.lastTopicId = comp.related[0] || null;
-          state.lastIntent = "COMPARISON";
+          const topicId = comp.related[0] || null;
+          if (!dryRun) {
+            state.lastTopicId = topicId;
+            state.lastIntent = "COMPARISON";
+          }
           return {
             intent: "COMPARISON",
-            topicId: state.lastTopicId,
+            topicId,
             heading: comp.t,
             confidence: 97,
             answer: comp.a,
-            chips: comp.related.map(formatTopicChip).filter(Boolean),
+            chips: dryRun ? [] : buildFollowUps(topicId, prep.raw),
             corrections: prep.corrections
           };
         }
@@ -503,7 +732,7 @@
           heading: "Ask a Question",
           confidence: 100,
           answer: "Please type a beginner programming question — for example, *\"What is a variable?\"* or *\"For loop vs while loop\"* — or pick one of the suggestions below.",
-          chips: CHIPS.slice(0, 5),
+          chips: getRandomStarterChips(5),
           corrections: []
         };
       }
@@ -522,7 +751,7 @@
             heading: correct ? "Correct Answer!" : `Not Quite (Answer: ${q.answer})`,
             confidence: 100,
             answer: (correct ? `Nice job! **${picked}** is right.\n\n` : `You picked **${picked}**, but the correct answer is **${q.answer}**.\n\n`) + q.explain,
-            chips: buildFollowUps(q.topicId),
+            chips: buildFollowUps(q.topicId, raw),
             corrections: []
           };
         }
@@ -538,16 +767,24 @@
           intent: "UNKNOWN",
           heading: "Didn't Catch That",
           confidence: 15,
-          answer: "I didn't recognize any coding concepts in that message, and I don't want to guess.\n\nTry asking a beginner programming question like **\"What is a loop?\"** or type **help** to see all 25 topics I cover.",
-          chips: CHIPS.slice(0, 5),
+          answer: "I didn't recognize any coding concepts in that message, and I don't want to guess.\n\nTry asking a beginner programming question like **\"What is a loop?\"** or type **help** to see all topics I cover.",
+          chips: getRandomStarterChips(5, [raw]),
           corrections: []
         };
       }
 
-      // 3. Follow-ups on active topic
-      if (prep.tokens.length <= 7) {
+      // 3. Follow-ups (either referencing active topic OR explicitly naming a topic like "Explain loops with an analogy")
+      const nonCodingEarly = checkNonCodingGuardrail(prep);
+      const advancedEarly = checkAdvancedGuardrail(prep);
+      if (!nonCodingEarly && !advancedEarly && prep.tokens.length <= 9) {
+        const kbProbe = scoreKB(prep).results[0];
+        const explicitTopic = kbProbe && kbProbe.score >= 3.5 && (kbProbe.strongHits > 0 || kbProbe.mediumHits > 0)
+          ? kbProbe.topic
+          : null;
+        const activeTopic = explicitTopic || (state.lastTopicId && TOPIC_BY_ID.get(state.lastTopicId)) || null;
+
         if (hasPhrase(prep.normalized, "quiz me") || hasPhrase(prep.normalized, "test me") || raw.toLowerCase() === "quiz") {
-          const target = (state.lastTopicId && TOPIC_BY_ID.get(state.lastTopicId)) || KB[Math.floor(Math.random() * KB.length)];
+          const target = activeTopic || KB[Math.floor(Math.random() * KB.length)];
           if (target && target.quiz) {
             state.pendingQuiz = { ...target.quiz, topicId: target.id };
             state.lastTopicId = target.id;
@@ -563,32 +800,37 @@
           }
         }
 
-        if (state.lastTopicId && TOPIC_BY_ID.has(state.lastTopicId)) {
-          const lastTopic = TOPIC_BY_ID.get(state.lastTopicId);
-          if (hasPhrase(prep.normalized, "simpler") || hasPhrase(prep.normalized, "easier") || hasPhrase(prep.normalized, "eli5") || hasPhrase(prep.normalized, "simple words") || hasPhrase(prep.normalized, "analogy") || hasPhrase(prep.normalized, "dont understand")) {
+        const FOLLOW_UP_WORDS = new Set(["simpler", "easier", "eli5", "simple", "words", "analogy", "dont", "understand", "more", "simply", "another", "show", "code", "example", "examples", "next", "topic", "tell"]);
+        const hasUnknownTopicWord = !explicitTopic && prep.meaningful.some(m => !FOLLOW_UP_WORDS.has(m));
+
+        if (!hasUnknownTopicWord) {
+          const targetTopic = activeTopic || TOPIC_BY_ID.get("variables") || KB[0];
+          if (hasPhrase(prep.normalized, "simpler") || hasPhrase(prep.normalized, "easier") || hasPhrase(prep.normalized, "eli5") || hasPhrase(prep.normalized, "simple words") || hasPhrase(prep.normalized, "analogy") || hasPhrase(prep.normalized, "dont understand") || hasPhrase(prep.normalized, "more simply")) {
+            state.lastTopicId = targetTopic.id;
             return {
               intent: "FOLLOW_UP_SIMPLER",
-              topicId: lastTopic.id,
-              heading: `${lastTopic.t} — Simple Analogy`,
+              topicId: targetTopic.id,
+              heading: `${targetTopic.t} — Simple Analogy`,
               confidence: 96,
-              answer: lastTopic.simpler,
-              chips: ["Show another example", "Quiz me", ...(lastTopic.related || []).slice(0, 2).map(formatTopicChip).filter(Boolean)],
+              answer: targetTopic.simpler,
+              chips: buildFollowUps(targetTopic.id, raw),
               corrections: prep.corrections
             };
           }
-          if (hasPhrase(prep.normalized, "another example") || hasPhrase(prep.normalized, "show example") || hasPhrase(prep.normalized, "code example") || hasPhrase(prep.normalized, "give me an example") || raw.toLowerCase().trim() === "example") {
+          if (hasPhrase(prep.normalized, "another example") || hasPhrase(prep.normalized, "show example") || hasPhrase(prep.normalized, "code example") || hasPhrase(prep.normalized, "give me an example") || hasPhrase(prep.normalized, "example of") || raw.toLowerCase().trim() === "example") {
+            state.lastTopicId = targetTopic.id;
             return {
               intent: "FOLLOW_UP_EXAMPLE",
-              topicId: lastTopic.id,
-              heading: `${lastTopic.t} — Extra Example`,
+              topicId: targetTopic.id,
+              heading: `${targetTopic.t} — Extra Example`,
               confidence: 96,
-              answer: lastTopic.extra,
-              chips: ["Explain simpler", "Quiz me", ...(lastTopic.related || []).slice(0, 2).map(formatTopicChip).filter(Boolean)],
+              answer: targetTopic.extra,
+              chips: buildFollowUps(targetTopic.id, raw),
               corrections: prep.corrections
             };
           }
-          if (hasPhrase(prep.normalized, "next topic") || hasPhrase(prep.normalized, "tell me more") || raw.toLowerCase().trim() === "next") {
-            const nextId = (lastTopic.related && lastTopic.related[0]) || "variables";
+          if (state.lastTopicId && (hasPhrase(prep.normalized, "next topic") || hasPhrase(prep.normalized, "tell me more") || raw.toLowerCase().trim() === "next")) {
+            const nextId = (targetTopic.related && targetTopic.related[0]) || "variables";
             const nextTopic = TOPIC_BY_ID.get(nextId);
             if (nextTopic) {
               state.lastTopicId = nextTopic.id;
@@ -598,7 +840,7 @@
                 heading: nextTopic.t,
                 confidence: 94,
                 answer: nextTopic.a,
-                chips: buildFollowUps(nextTopic.id),
+                chips: buildFollowUps(nextTopic.id, raw),
                 corrections: prep.corrections
               };
             }
@@ -627,7 +869,7 @@
             heading: pureSmallTalk === "help" ? "What I Can Help With" : null,
             confidence: 100,
             answer: SMALL[pureSmallTalk].a,
-            chips: pureSmallTalk === "bye" ? [] : CHIPS.slice(0, 5),
+            chips: pureSmallTalk === "bye" ? [] : getRandomStarterChips(5, [raw]),
             corrections: []
           };
         }
@@ -644,7 +886,7 @@
         state.lastIntent = snippetDiag.intent;
         return {
           ...snippetDiag,
-          chips: buildFollowUps(snippetDiag.topicId),
+          chips: buildFollowUps(snippetDiag.topicId, raw),
           corrections: prep.corrections
         };
       }
@@ -663,7 +905,8 @@
       const second = results[1];
 
       // Dynamic two-topic comparison if user asked "difference between A and B" for two distinct topics
-      const isDiff = hasPhrase(prep.normalized, "vs") || hasPhrase(prep.normalized, "difference") || hasPhrase(prep.normalized, "compare");
+      const exactTitleMatch = KB.some(t => hasPhrase(prep.normalized, t.t));
+      const isDiff = !exactTitleMatch && (hasPhrase(prep.normalized, "vs") || hasPhrase(prep.normalized, "difference") || hasPhrase(prep.normalized, "compare"));
       if (isDiff && top && second && top.score >= 4 && second.score >= 4 && top.topic.id !== second.topic.id) {
         state.lastTopicId = top.topic.id;
         return {
@@ -672,7 +915,7 @@
           heading: `${top.topic.t} vs ${second.topic.t}`,
           confidence: 88,
           answer: `Here is how those two beginner concepts differ:\n\n**1. ${top.topic.t}**\n${top.topic.simpler}\n\n**2. ${second.topic.t}**\n${second.topic.simpler}`,
-          chips: [top.topic.t, second.topic.t],
+          chips: generateContextualChips(raw, { topicId: top.topic.id, exclude: [raw] }),
           corrections: prep.corrections
         };
       }
@@ -684,7 +927,7 @@
           heading: `Partial Match: ${top.topic.t}`,
           confidence: 70,
           answer: `I can explain **${top.topic.t}**, though the other term in your comparison isn't in my beginner knowledge base yet — so I won't guess on the missing half.\n\n**About ${top.topic.t}:**\n${top.topic.simpler}`,
-          chips: [top.topic.t, ...buildFollowUps(top.topic.id).slice(0, 3)],
+          chips: buildFollowUps(top.topic.id, raw),
           corrections: prep.corrections
         };
       }
@@ -698,7 +941,7 @@
             heading: "Did You Mean One of These?",
             confidence: 58,
             answer: `Your question relates closely to a couple of beginner topics. Which one would you like me to explain?\n\n• **${top.topic.t}**\n• **${second.topic.t}**` + (results[2] && results[2].score >= 3.5 ? `\n• **${results[2].topic.t}**` : ""),
-            chips: results.slice(0, 3).map(r => r.topic.t),
+            chips: results.slice(0, 3).map(r => r.topic.t).filter(isAnswerable),
             corrections: prep.corrections
           };
         }
@@ -713,7 +956,7 @@
           heading: top.topic.t,
           confidence: conf,
           answer: top.topic.a,
-          chips: buildFollowUps(top.topic.id),
+          chips: buildFollowUps(top.topic.id, raw),
           corrections: prep.corrections
         };
       }
@@ -721,12 +964,13 @@
       // Borderline partial match -> clarify honestly instead of guessing wrong!
       if (top && top.score >= 2.5 && (top.strongHits > 0 || top.mediumHits > 0)) {
         const candidates = results.filter(r => r.score >= 2.5).slice(0, 3);
+        const safeChips = candidates.map(c => c.topic.t).filter(isAnswerable);
         return {
           intent: "CLARIFY",
           heading: "Could You Clarify?",
           confidence: 45,
           answer: `I'm not completely sure what you're asking, and I don't want to give you the wrong answer. Did you mean:\n\n` + candidates.map(c => `• **${c.topic.t}**`).join("\n"),
-          chips: candidates.map(c => c.topic.t),
+          chips: safeChips.length ? safeChips : getRandomStarterChips(4, [raw]),
           corrections: prep.corrections
         };
       }
@@ -737,9 +981,18 @@
         heading: "Not in My Beginner Scope",
         confidence: 20,
         answer: OFF,
-        chips: CHIPS.slice(0, 5),
+        chips: getRandomStarterChips(5, [raw]),
         corrections: prep.corrections
       };
+    }
+
+    function syncContext(userPrompt) {
+      const prep = preprocess(userPrompt);
+      if (checkNonCodingGuardrail(prep) || checkAdvancedGuardrail(prep)) return;
+      const { results } = scoreKB(prep);
+      if (results[0] && results[0].score >= 3.5) {
+        state.lastTopicId = results[0].topic.id;
+      }
     }
 
     function reset() {
@@ -752,11 +1005,27 @@
     return {
       respond,
       reset,
+      syncContext,
+      isAnswerable,
+      generateContextualChips,
+      getRandomStarterChips,
       getState: () => ({ ...state }),
       getTopics: () => KB,
-      getStarterChips: () => CHIPS
+      getStarterChips: () => getRandomStarterChips(5)
     };
   }
 
-  return { createSession, preprocess, KB, COMPARISONS, CHIPS, SMALL, OFF };
+  const sharedSession = createSession();
+  return {
+    createSession,
+    preprocess,
+    isAnswerable: sharedSession.isAnswerable,
+    generateContextualChips: sharedSession.generateContextualChips,
+    getRandomStarterChips: sharedSession.getRandomStarterChips,
+    KB,
+    COMPARISONS,
+    CHIPS,
+    SMALL,
+    OFF
+  };
 });

@@ -439,7 +439,8 @@ const KB = [
     icon: "fa-solid fa-comment-dots",
     strong: [
       "what is a comment", "comments in code", "code comment", "multiline comment",
-      "docstring", "how to write comments", "why use comments", "sym_comment_slash"
+      "docstring", "how to write comments", "why use comments", "sym_comment_slash",
+      "readable code", "comments and readable code"
     ],
     medium: ["comment", "comments", "commenting", "documentation"],
     weak: ["note", "ignore"],
@@ -627,7 +628,9 @@ const KB = [
       "which language should i learn", "first programming language", "best language for beginners",
       "python or javascript", "python vs javascript", "which coding language",
       "start learning coding language", "cpp or python", "java or python",
-      "should i learn python", "should i learn javascript", "learn python or"
+      "should i learn python", "should i learn javascript", "learn python or",
+      "which language first", "what language first", "first coding language",
+      "best first language", "which coding language first", "which programming language first"
     ],
     medium: ["first language", "programming language", "coding language", "best language"],
     weak: ["python", "javascript", "java", "cpp", "csharp", "language", "languages", "which one"],
@@ -838,7 +841,146 @@ const CHIPS = [
   "= vs == difference",
   "For loop vs while loop",
   "How do I debug?",
-  "Which language first?"
+  "Which coding language first?"
+];
+
+const TOPIC_META = {
+  programming: {
+    short: "programming",
+    questions: ["What is programming?", "How does programming work?", "What is a computer program?"]
+  },
+  hello_world: {
+    short: "Hello World",
+    questions: ["How to write Hello World?", "What is my first program?", "Print Hello World in Python"]
+  },
+  variables: {
+    short: "variables",
+    questions: ["What is a variable?", "Variable naming rules", "How do variables work?"]
+  },
+  data_types: {
+    short: "data types",
+    questions: ["What are data types?", "What is an integer vs float?", "What is a boolean?"]
+  },
+  type_casting: {
+    short: "type casting",
+    questions: ["What is type casting?", "Convert string to int", "How do int() and str() work?"]
+  },
+  operators: {
+    short: "operators",
+    questions: ["= vs == difference", "What are operators?", "What does % modulo do?"]
+  },
+  booleans: {
+    short: "boolean logic",
+    questions: ["How does boolean logic work?", "Explain and, or, not", "What are truthy and falsy values?"]
+  },
+  conditionals: {
+    short: "conditionals",
+    questions: ["How do if/else conditionals work?", "Explain elif in Python", "Decision making in code"]
+  },
+  loops: {
+    short: "loops",
+    questions: ["What is a loop?", "For loop vs while loop", "What is an infinite loop?", "How do break and continue work?"]
+  },
+  patterns: {
+    short: "star patterns",
+    questions: ["How to print a star pyramid?", "How do nested loops work?", "Triangle of stars pattern"]
+  },
+  functions: {
+    short: "functions",
+    questions: ["What is a function?", "print() vs return", "Parameter vs argument"]
+  },
+  scope: {
+    short: "variable scope",
+    questions: ["What is variable scope?", "Local vs global variable", "Variable scope inside a function"]
+  },
+  lists: {
+    short: "lists and arrays",
+    questions: ["What is a list or array?", "Why are arrays zero indexed?", "How to append to a list?"]
+  },
+  strings: {
+    short: "strings",
+    questions: ["What is a string?", "How does string slicing work?", "What are f-strings?"]
+  },
+  dictionaries: {
+    short: "dictionaries",
+    questions: ["What is a dictionary?", "List vs dictionary", "How do key-value pairs work?"]
+  },
+  io: {
+    short: "input and output",
+    questions: ["How does input() and print() work?", "How to read user input?", "What does console.log do?"]
+  },
+  comments: {
+    short: "code comments",
+    questions: ["What is a comment in code?", "How to write multiline comments?", "Why use comments in code?"]
+  },
+  indentation: {
+    short: "syntax and indentation",
+    questions: ["Why does indentation matter?", "What is syntax in programming?", "Indentation vs curly braces"]
+  },
+  debugging: {
+    short: "debugging",
+    questions: ["How do I debug code?", "Syntax error vs logic error", "Why is my code not working?"]
+  },
+  algorithms: {
+    short: "algorithms and pseudocode",
+    questions: ["What is an algorithm?", "What is pseudocode?", "What is a flowchart?"]
+  },
+  oop: {
+    short: "OOP classes and objects",
+    questions: ["What is OOP?", "Class vs object in OOP", "What is __init__ constructor?"]
+  },
+  recursion: {
+    short: "recursion",
+    questions: ["What is recursion?", "What is a base case in recursion?", "Recursion vs loop"]
+  },
+  compiled_interpreted: {
+    short: "compiled vs interpreted",
+    questions: ["Compiler vs interpreter", "How does code execute?", "What is a compiler?"]
+  },
+  first_language: {
+    short: "your first language",
+    questions: ["Which coding language first?", "Python vs JavaScript", "Python vs Java / C++"]
+  },
+  tools: {
+    short: "code editors and IDEs",
+    questions: ["What is an IDE?", "Where do I write code?", "VS Code vs Thonny for beginners"]
+  },
+  how_to_learn: {
+    short: "learning coding",
+    questions: ["How to learn programming?", "Beginner project ideas", "How to practice coding?"]
+  }
+};
+
+const STARTER_POOL = [
+  "What is programming?",
+  "How to write Hello World?",
+  "What is a variable?",
+  "What are data types?",
+  "Convert string to int",
+  "= vs == difference",
+  "Explain and, or, not",
+  "How do if/else conditionals work?",
+  "For loop vs while loop",
+  "How to print a star pyramid?",
+  "What is a function?",
+  "print() vs return",
+  "Local vs global variable",
+  "What is a list or array?",
+  "How does string slicing work?",
+  "List vs dictionary",
+  "How does input() and print() work?",
+  "Why use comments in code?",
+  "Why does indentation matter?",
+  "How do I debug code?",
+  "Syntax error vs logic error",
+  "What is pseudocode?",
+  "Class vs object in OOP",
+  "What is a base case in recursion?",
+  "Compiler vs interpreter",
+  "Which coding language first?",
+  "Python vs JavaScript",
+  "What is an IDE?",
+  "Beginner project ideas"
 ];
 
 const SMALL = {
@@ -862,7 +1004,7 @@ const SMALL = {
 
 const OFF = "I'm **CodeStarter**, and I only answer **beginner-friendly programming questions** — I don't want to guess or give you wrong information.\n\nTry asking about **variables, data types, `=` vs `==`, `if/else`, loops, functions, lists, debugging, or OOP**, or type **help** to see everything I cover!";
 
-const CODESTARTER_DATA = { KB, COMPARISONS, ADVANCED_TOPICS, NON_CODING_CUES, TYPO_MAP, CHIPS, SMALL, OFF };
+const CODESTARTER_DATA = { KB, COMPARISONS, ADVANCED_TOPICS, NON_CODING_CUES, TYPO_MAP, CHIPS, TOPIC_META, STARTER_POOL, SMALL, OFF };
 if (typeof window !== "undefined") {
   window.CODESTARTER_DATA = CODESTARTER_DATA;
 }
